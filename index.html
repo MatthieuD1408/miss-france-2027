@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Notre Miss France 2027</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0f0d1f">
 <meta name="claude:search" content="Grille de pronostics et classement personnel pour l élection Miss France 2027. On coche son Top 12, son Top 5 et son classement final, puis les résultats officiels. Fond sombre, pensé pour le téléphone.">
 <style>
 :root{--bg:#0f0d1f;--card:#1b1833;--line:#322d57;--txt:#f4f1ff;--muted:#a79fcb;--m:#4da3ff;--l:#ff6fa8;--o:#f2c14e}
@@ -113,6 +117,7 @@ document.addEventListener("click",e=>{
   save();render();
 });
 render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>
