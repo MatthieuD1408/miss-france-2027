@@ -28,11 +28,16 @@ main{padding:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px}
 .card.q{border-color:var(--o)}
 .name{font-weight:700}.reg{font-size:13px;color:var(--muted)}
-.btns{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-top:7px}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}
 .btns button{font-size:13px;font-weight:600}
 .btns button.m.on{background:var(--m);border-color:var(--m);color:#04121f}
 .btns button.l.on{background:var(--l);border-color:var(--l);color:#240612}
 .btns button.o.on{background:var(--o);border-color:var(--o);color:#1a1405}
+.btns button.mid.on{background:#ff9f43;border-color:#ff9f43;color:#241204}
+.btns button.no.on{background:#e5484d;border-color:#e5484d;color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top button{font-size:13px;font-weight:600;padding:0 10px;min-height:36px}
+.top button.on{background:var(--o);border-color:var(--o);color:#1a1405}
+.card.nope .name{opacity:.55}
 .full{animation:s .25s}@keyframes s{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .views{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.views button.on{border-color:var(--m);color:var(--m);font-weight:700}
 .rk{display:flex;align-items:center;gap:8px}.rk b{width:30px;color:var(--o)}.rk div{flex:1}.rk button{width:44px}.rk button:disabled{opacity:.25}
@@ -62,6 +67,8 @@ const P=[
 const KEY="mf2027";
 let S={p:0,d:[0,1,2].map(()=>({m:[],l:[],o:[]}))};
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.d)S=x}catch(e){}
+const fix=()=>S.d.forEach(d=>{d.mid=d.mid||[];d.no=d.no||[]});
+fix();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 function pool(p){
@@ -82,7 +89,7 @@ function render(){
       t+=` · ✅ ${good} bien vues`;
       if(p===2&&d[k].length&&d.o[0]===d[k][0])t+=" 🏆";
     }
-    return `<span class="c${k}">${t}</span>`}).join("");
+    return `<span class="c${k}">${t}</span>`}).join("")+`<span class="reg">Moyen ${d.mid.length} · Non ${d.no.length}</span>`;
   let help=P[p].help;
   if(p&&!S.d[p-1].o.length)help+=ids.length?" (Résultats officiels pas encore cochés : voici vos choix de la phase d'avant.)":" Faites d'abord vos choix à la phase d'avant.";
   $("views").innerHTML=["Choisir","Mon classement"].map((t,i)=>`<button data-view="${i}" class="${view===i?"on":""}">${t}</button>`).join("");
@@ -93,26 +100,31 @@ function render(){
     return;
   }
   $("help").textContent=help;
-  $("list").innerHTML=ids.map(i=>`<div class="card ${d.o.includes(i)?"q":""}">
-<div class="name">${C[i][1]}</div><div class="reg">${i+1}. Miss ${C[i][0]}</div>
-<div class="btns">${WHO.map(([k,n])=>{
-    const r=d[k].indexOf(i);
-    return `<button class="${k} ${r>=0?"on":""}" data-k="${k}" data-i="${i}" aria-pressed="${r>=0}">${n}${r>=0?" "+(p===2?rank(r):"✓"):""}</button>`}).join("")}</div></div>`).join("");
+  $("list").innerHTML=ids.map(i=>{
+    const r=d.m.indexOf(i),off=d.o.indexOf(i);
+    const btn=(k,label)=>{const on=d[k].includes(i);return `<button class="${k} ${on?"on":""}" data-k="${k}" data-i="${i}" aria-pressed="${on}">${label}</button>`};
+    return `<div class="card ${off>=0?"q":""} ${d.no.includes(i)?"nope":""}">
+<div class="top"><div><div class="name">${C[i][1]}</div><div class="reg">${i+1}. Miss ${C[i][0]}</div></div>
+<button class="${off>=0?"on":""}" data-k="o" data-i="${i}" aria-pressed="${off>=0}">Officiel${off>=0?" "+(p===2?rank(off):"✓"):""}</button></div>
+<div class="btns">${btn("m","Je la veux"+(r>=0?" "+(p===2?rank(r):"✓"):""))}${btn("mid","Moyen")}${btn("no","Je veux pas")}</div></div>`}).join("");
 }
 let armed;
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.id==="reset"){
     if(!armed){armed=1;b.textContent="Toucher encore pour tout effacer";setTimeout(()=>{armed=0;b.textContent="Tout effacer"},3000);return}
-    S={p:0,d:[0,1,2].map(()=>({m:[],l:[],o:[]}))};armed=0;b.textContent="Tout effacer";
+    S={p:0,d:[0,1,2].map(()=>({m:[],l:[],o:[]}))};fix();armed=0;b.textContent="Tout effacer";
   }else if(b.dataset.tab!==undefined){S.p=+b.dataset.tab;scrollTo(0,0)}
   else if(b.dataset.view!==undefined){view=+b.dataset.view;scrollTo(0,0)}
   else if(b.dataset.up!==undefined){const a=S.d[S.p].m,r=+b.dataset.up;[a[r-1],a[r]]=[a[r],a[r-1]]}
   else{
     const k=b.dataset.k,i=+b.dataset.i,a=S.d[S.p][k],at=a.indexOf(i);
     if(at>=0)a.splice(at,1);
-    else if(a.length<P[S.p].max)a.push(i);
-    else{b.classList.add("full");setTimeout(()=>b.classList.remove("full"),300);return}
+    else if((k==="m"||k==="o")&&a.length>=P[S.p].max){b.classList.add("full");setTimeout(()=>b.classList.remove("full"),300);return}
+    else{
+      if(k!=="o")for(const x of ["m","mid","no"]){const j=S.d[S.p][x].indexOf(i);if(j>=0)S.d[S.p][x].splice(j,1)}
+      a.push(i);
+    }
   }
   save();render();
 });
