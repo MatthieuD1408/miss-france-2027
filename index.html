@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Notre Miss France 2027</title>
+<meta name="claude:search" content="Grille de pronostics et classement personnel pour l élection Miss France 2027. On coche son Top 12, son Top 5 et son classement final, puis les résultats officiels. Fond sombre, pensé pour le téléphone.">
+<style>
+:root{--bg:#0f0d1f;--card:#1b1833;--line:#322d57;--txt:#f4f1ff;--muted:#a79fcb;--m:#4da3ff;--l:#ff6fa8;--o:#f2c14e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 10px 8px}
+.wrap{max-width:560px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px;color:var(--o)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+button{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:42px}
+.tabs button{font-size:14px;font-weight:600}
+.tabs button.on{background:var(--o);border-color:var(--o);color:#1a1405}
+.counts{display:flex;justify-content:space-between;font-size:13px;margin-top:8px;font-weight:600}
+.cm{color:var(--m)}.cl{color:var(--l)}.co{color:var(--o)}
+main{padding:10px}
+.help{font-size:13px;color:var(--muted);margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px}
+.card.q{border-color:var(--o)}
+.name{font-weight:700}.reg{font-size:13px;color:var(--muted)}
+.btns{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-top:7px}
+.btns button{font-size:13px;font-weight:600}
+.btns button.m.on{background:var(--m);border-color:var(--m);color:#04121f}
+.btns button.l.on{background:var(--l);border-color:var(--l);color:#240612}
+.btns button.o.on{background:var(--o);border-color:var(--o);color:#1a1405}
+.full{animation:s .25s}@keyframes s{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.views button.on{border-color:var(--m);color:var(--m);font-weight:700}
+.rk{display:flex;align-items:center;gap:8px}.rk b{width:30px;color:var(--o)}.rk div{flex:1}.rk button{width:44px}.rk button:disabled{opacity:.25}
+.reset{width:100%;margin-top:10px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>👑 Notre Miss France 2027</h1>
+<div class="tabs" id="tabs"></div>
+<div class="counts" id="counts"></div>
+</div></header>
+<main class="wrap">
+<div class="views" id="views"></div>
+<p class="help" id="help"></p>
+<div id="list"></div>
+<button class="reset" id="reset">Tout effacer</button>
+</main>
+<script>
+const C=[["Alsace","Chiara Blazevic"],["Aquitaine","Solène Videau"],["Auvergne","Lina Berthelier"],["Bourgogne","Ilona Perrot"],["Bretagne","Margot Ferré-Bernard"],["Centre-Val de Loire","Justine Bourrelier"],["Champagne-Ardenne","Céline Leduc"],["Corse","Satine Nomary"],["Côte d'Azur","May Haoues"],["Franche-Comté","Emma Ninot"],["Guadeloupe","Julia Désirée"],["Guyane","Sandra Justine"],["Île-de-France","Camilla Alash"],["Languedoc","Candice Gauch"],["Limousin","Élise Escuriol"],["Lorraine","Léane Froment"],["Martinique","Maureen-Alycia Lucéa-Merlin"],["Mayotte","Emma Saïd Issouf"],["Midi-Pyrénées","Carla Rachail"],["Nord-Pas-de-Calais","Shana Mendes"],["Normandie","Pauline Gourlez"],["Nouvelle-Calédonie","Lana Prost"],["Pays de la Loire","Maëlle Hamon"],["Picardie","Marie Villez"],["Poitou-Charentes","Mandy Goudal"],["Provence","Ophélie Vitalbo"],["Réunion","Laetitia Roguet"],["Rhône-Alpes","Julia Grid-Costantino"],["Roussillon","Juliette Gauthier"],["Saint-Martin / Saint-Barthélemy","Naïla Parotte"],["Tahiti","Leia Diard"]];
+const WHO=[["m","Je la veux"],["o","Officiel"]];
+let view=0;
+const P=[
+{tab:"Top 12",max:12,help:"Choisis tes 12. Quand le vrai Top 12 est annoncé, cochez « Officiel »."},
+{tab:"Top 5",max:5,help:"Parmi les 12, choisis tes 5. Puis cochez les 5 officielles."},
+{tab:"Finale",max:5,help:"Touchez dans l'ordre : 1er appui = Miss France, puis 1re dauphine, etc. Retouchez pour retirer."}];
+const KEY="mf2027";
+let S={p:0,d:[0,1,2].map(()=>({m:[],l:[],o:[]}))};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.d)S=x}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+function pool(p){
+  if(p===0)return C.map((_,i)=>i);
+  const prev=S.d[p-1];
+  let ids=prev.o.length?prev.o:[...prev.m,...prev.l];
+  ids=[...new Set([...ids,...S.d[p].m,...S.d[p].l,...S.d[p].o])];
+  return ids.sort((a,b)=>a-b);
+}
+const rank=r=>r===0?"👑":"D"+r;
+function render(){
+  const p=S.p,d=S.d[p],max=P[p].max,ids=pool(p);
+  $("tabs").innerHTML=P.map((x,i)=>`<button data-tab="${i}" class="${i===p?"on":""}">${x.tab}</button>`).join("");
+  $("counts").innerHTML=WHO.map(([k,n])=>{
+    let t=`${k==="m"?"Mes choix":n} ${d[k].length}/${max}`;
+    if(k!=="o"&&d.o.length){
+      const good=d[k].filter(i=>d.o.includes(i)).length;
+      t+=` · ✅ ${good} bien vues`;
+      if(p===2&&d[k].length&&d.o[0]===d[k][0])t+=" 🏆";
+    }
+    return `<span class="c${k}">${t}</span>`}).join("");
+  let help=P[p].help;
+  if(p&&!S.d[p-1].o.length)help+=ids.length?" (Résultats officiels pas encore cochés : voici vos choix de la phase d'avant.)":" Faites d'abord vos choix à la phase d'avant.";
+  $("views").innerHTML=["Choisir","Mon classement"].map((t,i)=>`<button data-view="${i}" class="${view===i?"on":""}">${t}</button>`).join("");
+  if(view){
+    $("help").textContent=d.m.length?"Ta préférée en haut. Utilise les flèches pour changer l'ordre.":"Choisis d'abord des Miss dans « Choisir ».";
+    $("list").innerHTML=d.m.map((i,r)=>`<div class="card rk ${d.o.includes(i)?"q":""}"><b>${r+1}</b><div><div class="name">${C[i][1]}</div><div class="reg">Miss ${C[i][0]}</div></div>
+<button data-up="${r}" aria-label="Monter" ${r?"":"disabled"}>▲</button><button data-up="${r+1}" aria-label="Descendre" ${r<d.m.length-1?"":"disabled"}>▼</button></div>`).join("");
+    return;
+  }
+  $("help").textContent=help;
+  $("list").innerHTML=ids.map(i=>`<div class="card ${d.o.includes(i)?"q":""}">
+<div class="name">${C[i][1]}</div><div class="reg">${i+1}. Miss ${C[i][0]}</div>
+<div class="btns">${WHO.map(([k,n])=>{
+    const r=d[k].indexOf(i);
+    return `<button class="${k} ${r>=0?"on":""}" data-k="${k}" data-i="${i}" aria-pressed="${r>=0}">${n}${r>=0?" "+(p===2?rank(r):"✓"):""}</button>`}).join("")}</div></div>`).join("");
+}
+let armed;
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="reset"){
+    if(!armed){armed=1;b.textContent="Toucher encore pour tout effacer";setTimeout(()=>{armed=0;b.textContent="Tout effacer"},3000);return}
+    S={p:0,d:[0,1,2].map(()=>({m:[],l:[],o:[]}))};armed=0;b.textContent="Tout effacer";
+  }else if(b.dataset.tab!==undefined){S.p=+b.dataset.tab;scrollTo(0,0)}
+  else if(b.dataset.view!==undefined){view=+b.dataset.view;scrollTo(0,0)}
+  else if(b.dataset.up!==undefined){const a=S.d[S.p].m,r=+b.dataset.up;[a[r-1],a[r]]=[a[r],a[r-1]]}
+  else{
+    const k=b.dataset.k,i=+b.dataset.i,a=S.d[S.p][k],at=a.indexOf(i);
+    if(at>=0)a.splice(at,1);
+    else if(a.length<P[S.p].max)a.push(i);
+    else{b.classList.add("full");setTimeout(()=>b.classList.remove("full"),300);return}
+  }
+  save();render();
+});
+render();
+</script>
+</body>
+</html>
